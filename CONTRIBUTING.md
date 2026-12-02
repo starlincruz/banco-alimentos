@@ -28,12 +28,32 @@ Repositorio en GitHub → **Settings → Collaborators → Add people** → su u
 
 ### Proteger `main`
 
-**Settings → Branches → Add branch ruleset** (o *Add classic branch protection rule*), aplicado a `main`:
+**Settings → Rules → Rulesets → New ruleset → New branch ruleset**:
 
-- ✅ **Require a pull request before merging**
-  - ✅ *Require approvals*: **1**
+| Campo | Valor |
+|---|---|
+| Ruleset Name | `proteger-main` |
+| Enforcement status | **Active** |
+| Bypass list | **Repository admin**, en modo **For pull requests only** |
+| Target branches | **Include default branch** (`main`) |
+
+En **Branch rules**:
+
+- ✅ **Restrict updates**: solo la coordinadora (bypass list) puede cambiar `main`; los integrantes no pueden hacer merge.
+- ✅ **Restrict deletions**
+- ✅ **Require a pull request before merging** → *Required approvals*: **1**
 - ✅ **Block force pushes**
 - Opcional: ✅ *Require status checks to pass*, cuando se agregue una revisión automática con GitHub Actions.
+
+Resultado:
+
+| Quién | Push directo a `main` | Abrir PR | Merge |
+|---|---|---|---|
+| Integrantes | ❌ | ✅ | ❌ |
+| Coordinadora, en PR de un integrante | ❌ | — | ✅ tras aprobarlo |
+| Coordinadora, en su propio PR | ❌ | ✅ | ✅ marcando el *bypass* al hacer merge (GitHub no permite aprobar el PR propio) |
+
+Para comprobar que funciona: `git commit --allow-empty -m "prueba" && git push` debe fallar con `GH013: Repository rule violations found`. Después, `git reset --hard origin/main` para descartar el commit de prueba.
 
 ### Revisar y unir un pull request
 
