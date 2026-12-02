@@ -29,6 +29,8 @@ Proyecto final de la asignatura **Desarrollo de Software Libre**, Universidad Ab
 
 ## Instalación local
 
+> ¿Primera vez con WSL, Docker o Git? Sigue la [Guía 1: WSL, Docker y VS Code](docs/guia-wsl-docker.md), que incluye la instalación de todo desde cero.
+
 1. Clona el repositorio:
    ```bash
    git clone https://github.com/starlincruz/banco-alimentos.git
@@ -55,26 +57,13 @@ Proyecto final de la asignatura **Desarrollo de Software Libre**, Universidad Ab
 
 ## Base de datos en servidor GNU/Linux
 
-El entorno de referencia para la asignatura es una máquina virtual Ubuntu Server en VirtualBox, con PostgreSQL y acceso remoto por SSH.
+El entorno de presentación es una máquina virtual Ubuntu en **Hyper-V**, con PostgreSQL y acceso remoto por SSH, administrada desde VS Code.
 
-1. Instala PostgreSQL y SSH:
-   ```bash
-   sudo apt update
-   sudo apt install -y postgresql openssh-server
-   sudo systemctl enable --now postgresql ssh
-   ```
+- PostgreSQL escucha en la red (`listen_addresses = '*'`) y `pg_hba.conf` permite al usuario `admin` desde la red del *Default Switch* (`172.16.0.0/12`).
+- El firewall (`ufw`) solo abre SSH y el puerto 5432 para esa red.
+- Desde el equipo anfitrión, la base se usa en `localhost:5434` mediante un túnel SSH.
 
-2. Crea el usuario y la base:
-   ```bash
-   sudo -u postgres psql -c "CREATE USER admin WITH PASSWORD 'clave_segura';"
-   sudo -u postgres createdb -O admin bancoalimentos
-   sudo -u postgres psql -d bancoalimentos -f esquema.sql
-   ```
-
-3. Permite conexiones desde la red host-only en `postgresql.conf` (`listen_addresses = '*'`) y `pg_hba.conf`:
-   ```
-   host    bancoalimentos    admin    192.168.56.0/24    scram-sha-256
-   ```
+Paso a paso completo: [Guía 2: VM en Hyper-V con VS Code](docs/guia-vm-hyperv.md).
 
 ## Estructura del proyecto
 
@@ -84,7 +73,7 @@ banco-alimentos/
 ├── frontend/           # Interfaz web responsive
 ├── db/
 │   └── esquema.sql     # Script de creación de tablas
-├── docs/               # Requerimientos, diagramas y manual de usuario
+├── docs/               # Guías de instalación, requerimientos, diagramas y manual
 ├── tests/              # Pruebas automatizadas
 ├── docker-compose.yml
 ├── .env.example        # Plantilla de variables (copiar a .env)
@@ -107,15 +96,15 @@ Este proyecto se distribuye bajo la licencia [GNU GPLv3](https://www.gnu.org/lic
 
 ## Equipo
 
-Proyecto desarrollado por el Grupo [X] de la asignatura Desarrollo de Software Libre, UAPA.
+Proyecto desarrollado por el Grupo [8] de la asignatura Desarrollo de Proyectos con Software Libre, UAPA.
 
 | Rol | Integrante |
 |---|---|
-| P1 Coordinador y repositorio | [] |
-| P2 Análisis funcional | [] |
-| P3 Análisis de calidad | [] |
-| P4 Backend donaciones | [] |
-| P5 Backend inventario | [] |
+| P1 Coordinador y repositorio | [Scarly Cruz] |
+| P2 Análisis funcional | [Scarly Cruz] |
+| P3 Análisis de calidad | [MEDRANO] |
+| P4 Backend donaciones | [YourBlack] |
+| P5 Backend inventario | [KENNN] |
 | P6 Backend entregas | [] |
-| P7 Frontend | [] |
-| P8 QA y documentación | [] |
+| P7 Frontend | [Gilbert Ramirez] |
+| P8 QA y documentación | [V A L D E Z & Scarly Cruz] |
