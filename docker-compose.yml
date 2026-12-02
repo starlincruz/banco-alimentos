@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    env_file: .env
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/esquema.sql:/docker-entrypoint-initdb.d/esquema.sql
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
