@@ -103,7 +103,7 @@ Proyecto desarrollado por el Grupo [8] de la asignatura Desarrollo de Proyectos 
 | P1 Coordinador y repositorio | [Scarly Cruz] |
 | P2 Análisis funcional | [Scarly Cruz] |
 | P3 Análisis de calidad | [MEDRANO] |
-| P4 Backend donaciones | [YourBlack] |
+| P4 Backend donaciones | [Cristian Simon] |
 | P5 Backend inventario | [KENNN] |
 | P6 Backend entregas | [] |
 | P7 Frontend | [Gilbert Ramirez] |
