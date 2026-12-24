@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco de Alimentos del Norte</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="estilos.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ===== Vista 1: inicio de sesión (RF-10) ===== -->
+  <main id="vista-login" class="container py-5" hidden>
+    <div class="row justify-content-center">
+      <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h1 class="h4 mb-1">Banco de Alimentos del Norte</h1>
+            <p class="text-body-secondary">Inicia sesión para continuar.</p>
+            <form id="form-login" novalidate>
+              <div class="mb-3">
+                <label for="correo" class="form-label">Correo</label>
+                <input id="correo" type="email" class="form-control" autocomplete="username" required>
+              </div>
+              <div class="mb-3">
+                <label for="clave" class="form-label">Contraseña</label>
+                <input id="clave" type="password" class="form-control" autocomplete="current-password" required>
+              </div>
+              <div id="error-login" class="alert alert-danger py-2" role="alert" hidden></div>
+              <button class="btn btn-primary w-100" type="submit">Entrar</button>
+            </form>
+            <p class="small text-body-secondary mt-3 mb-0">Demostración: admin@demo.com, operador@demo.com o consulta@demo.com. Contraseña: demo123.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== Vista 2: aplicación (inventario) ===== -->
+  <div id="vista-app" hidden>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <nav class="navbar navbar-expand-xl barra" data-bs-theme="dark" aria-label="Menú principal">
+      <div class="container-fluid">
+        <span class="navbar-brand">Banco de Alimentos</span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="menu">
+          <ul class="navbar-nav me-auto" id="lista-menu"></ul>
+          <span class="navbar-text me-lg-3 mb-2 mb-lg-0" id="usuario-actual"></span>
+          <button class="btn btn-outline-light btn-sm" id="btn-salir" type="button">Salir</button>
+        </div>
+      </div>
+    </nav>
+
+    <main id="contenido" class="container py-4" tabindex="-1">
+      <div id="seccion-inventario">
+      <h1 class="h3 mb-3">Inventario por lote</h1>
+
+      <section class="row g-3 mb-4" id="resumen" aria-label="Resumen del inventario"></section>
+
+      <form id="form-filtros" class="row g-3 mb-2" role="search">
+        <div class="col-12 col-md-6">
+          <label for="buscar" class="form-label">Buscar por producto o código de lote</label>
+          <input id="buscar" type="search" class="form-control" autocomplete="off">
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="filtro-estado" class="form-label">Estado</label>
+          <select id="filtro-estado" class="form-select">
+            <option value="">Todos</option>
+            <option value="vencido">Vencidos</option>
+            <option value="por-vencer">Por vencer (30 días)</option>
+            <option value="vigente">Vigentes</option>
+          </select>
+        </div>
+      </form>
+      <p id="conteo" class="text-body-secondary" aria-live="polite"></p>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white border">
+          <caption class="visually-hidden">Lotes con existencia, ordenados por fecha de vencimiento (primero en vencer, primero en salir)</caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col">Lote</th>
+              <th scope="col">Producto</th>
+              <th scope="col" class="text-end">Disponible</th>
+              <th scope="col">Vencimiento</th>
+              <th scope="col">Ubicación</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-lotes"></tbody>
+        </table>
+      </div>
+      </div>
+
+      <div id="seccion-modulo" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h1 class="h3 mb-0" id="mod-titulo"></h1>
+          <button id="btn-nuevo" type="button" class="btn btn-primary"></button>
+        </div>
+        <div id="mod-aviso" class="alert alert-danger" role="alert" hidden></div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle bg-white border">
+            <caption class="visually-hidden" id="mod-caption"></caption>
+            <thead class="table-light"><tr id="mod-cabecera"></tr></thead>
+            <tbody id="mod-cuerpo"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="seccion-reportes" hidden>
+        <h1 class="h3 mb-3">Reportes</h1>
+        <div class="row g-3 mb-3 align-items-end" role="group" aria-label="Filtros del reporte">
+          <div class="col-12 col-md-3">
+            <label for="r-tipo" class="form-label">Reporte</label>
+            <select id="r-tipo" class="form-select">
+              <option value="donaciones">Donaciones</option>
+              <option value="entregas">Entregas</option>
+              <option value="vencimientos">Vencimientos</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3"><label for="r-desde" class="form-label">Desde</label><input id="r-desde" type="date" class="form-control"></div>
+          <div class="col-6 col-md-3"><label for="r-hasta" class="form-label">Hasta</label><input id="r-hasta" type="date" class="form-control"></div>
+          <div class="col-12 col-md-3 d-grid"><button id="btn-csv" type="button" class="btn btn-outline-primary">Exportar a CSV</button></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table bg-white border align-middle">
+            <caption class="visually-hidden">Resultado del reporte</caption>
+            <thead class="table-light"><tr id="r-cabecera"></tr></thead>
+            <tbody id="r-cuerpo"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <div class="modal fade" id="modal-form" tabindex="-1" aria-labelledby="modal-titulo" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form class="modal-content" id="form-modal">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="modal-titulo"></h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div id="modal-error" class="alert alert-danger py-2" role="alert" hidden></div>
+            <div id="modal-campos"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+  <script src="datos.js"></script>
+</body>
+</html>
