@@ -1,6 +1,9 @@
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
+
+import db
 
 HOY = date.today()
 
@@ -87,21 +90,70 @@ def test_donacion_crea_lotes_y_no_deja_nada_si_falla(entrar):
     assert lote(c, "N-1")["cantidad_disponible"] == 12.5
 
 
-def test_entrega_descuenta_y_rechaza_exceso_y_vencidos(entrar):
+def donar(c, codigo, producto, vence, cuanto, recepcion=HOY):
+    return c.post("/api/donaciones", json={
+        "id_donante": 1, "fecha_recepcion": str(recepcion),
+        "lotes": [{"id_producto": producto, "codigo_lote": codigo, "cantidad": cuanto,
+                   "fecha_vencimiento": str(HOY + timedelta(days=vence))}]})
+
+
+def entregar(c, *detalle, dia=HOY):
+    return c.post("/api/entregas", json={"id_organizacion": 1, "fecha_entrega": str(dia), "detalle": [
+        {"id_producto": producto, "cantidad": n} for producto, n in detalle]})
+
+
+def test_entrega_reparte_por_fefo_entre_lotes(entrar):
     c = entrar("operador")
-    pasta, vencido, atun = lote(c, "L-0006"), lote(c, "L-0001"), lote(c, "L-0008")
+    pasta = lote(c, "L-0006")  # vence en 120 días, quedan 210
+    assert donar(c, "TARDE", pasta["id_producto"], 200, 50).status_code == 201
+    assert donar(c, "PRONTO", pasta["id_producto"], 10, 30).status_code == 201
+    assert entregar(c, (pasta["id_producto"], 20), (pasta["id_producto"], 15.5)).status_code == 201
+    assert lote(c, "PRONTO")["cantidad_disponible"] == 0
+    assert lote(c, "L-0006")["cantidad_disponible"] == 204.5
+    assert lote(c, "TARDE")["cantidad_disponible"] == 50
+    assert [x["cantidad"] for x in c.get("/api/entregas").json[0]["detalle"]] == [30, 5.5]
 
-    def entregar(*detalle):
-        return c.post("/api/entregas", json={
-            "id_organizacion": 1, "fecha_entrega": str(HOY),
-            "detalle": [{"id_lote": l["id_lote"], "cantidad": n} for l, n in detalle]})
 
-    assert entregar((pasta, 10)).status_code == 201
-    assert lote(c, "L-0006")["cantidad_disponible"] == pasta["cantidad_disponible"] - 10
-    r = entregar((pasta, 5), (atun, 99999))
-    assert r.status_code == 409 and "solo tiene" in r.json["error"]
-    assert lote(c, "L-0006")["cantidad_disponible"] == pasta["cantidad_disponible"] - 10
-    assert entregar((vencido, 1)).status_code == 409
+def test_entrega_rechaza_exceso_y_vencidos_sin_descontar_nada(entrar):
+    c = entrar("operador")
+    pasta, atun, arroz = lote(c, "L-0006"), lote(c, "L-0008"), lote(c, "L-0001")
+    r = entregar(c, (pasta["id_producto"], 5), (atun["id_producto"], 99999))
+    assert r.status_code == 409 and "solo hay 480 unidades" in r.json["error"]
+    assert lote(c, "L-0006")["cantidad_disponible"] == pasta["cantidad_disponible"]
+    # El arroz está vencido: tampoco sale poniendo una fecha anterior a su vencimiento
+    assert entregar(c, (arroz["id_producto"], 1)).status_code == 409
+    assert entregar(c, (arroz["id_producto"], 1), dia=HOY - timedelta(days=8)).status_code == 409
+
+
+def test_fechas_de_movimientos(entrar):
+    c = entrar("operador")
+    manana = HOY + timedelta(days=1)
+    assert entregar(c, (8, 1), dia=manana).status_code == 400
+    assert donar(c, "F-1", 8, 30, 5, recepcion=manana).status_code == 400
+    assert donar(c, "F-2", 8, -1, 5).status_code == 400
+    assert entregar(c, (8, 1), dia=HOY - timedelta(days=60)).status_code == 409  # antes de recibirlo
+
+
+def test_existencias_bajas_segun_minimo(app, entrar):
+    c = entrar("admin")
+    productos = {p["nombre"]: p for p in c.get("/api/productos").json}
+    assert productos["Arroz"]["disponible"] == 0  # los 40 kg que quedan están vencidos
+    bajas = {n for n, p in productos.items() if p["disponible"] < p["stock_minimo"]}
+    assert bajas == {"Arroz", "Leche en polvo", "Pan de molde"}
+    with app.app_context():
+        assert {x["producto"] for x in db.todos("SELECT producto FROM v_existencias_bajas")} == bajas
+    leche = productos["Leche en polvo"]
+    ruta = f"/api/productos/{leche['id_producto']}"
+    assert c.put(ruta, json={**leche, "stock_minimo": -1}).status_code == 400
+    assert c.put(ruta, json={**leche, "stock_minimo": 25}).status_code == 200
+
+
+def test_migracion_se_puede_repetir(app):
+    ruta = Path(__file__).resolve().parent.parent / "db" / "migraciones" / "001_stock_minimo.sql"
+    with app.app_context():
+        for _ in range(2):
+            db.conexion().execute(ruta.read_text(encoding="utf-8"))
+        assert len(db.todos("SELECT * FROM v_existencias_bajas")) == 3
 
 
 def test_ajuste_descuenta(entrar):

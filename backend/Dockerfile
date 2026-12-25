@@ -1,6 +1,6 @@
 FROM python:3.13-slim
 WORKDIR /app
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 FLASK_APP=app:crear_app
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 FLASK_APP=app:crear_app TZ=America/Santo_Domingo
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .

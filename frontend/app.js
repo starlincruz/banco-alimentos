@@ -2,7 +2,6 @@
    Todos los datos vienen del objeto API, definido en api.js, que habla con el backend. */
 
 const DIAS_ALERTA = 30; // igual que la vista v_proximos_a_vencer de la base de datos
-const EXISTENCIA_MINIMA = 50; // por debajo de esta cantidad sin vencer, el producto aparece como existencia baja
 
 /* ---------- Fechas ---------- */
 const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -20,10 +19,11 @@ const AO = ['administrador', 'operador'], TODOS = [...AO, 'consulta'];
 const MOTIVOS = { merma: 'Merma', dano: 'Daño', vencimiento: 'Vencimiento' };
 const insignia = (ok, si, no) => `<span class="badge ${ok ? 'text-bg-success' : 'text-bg-secondary'}">${ok ? si : no}</span>`;
 const nom = (cat, idk, id, campo = 'nombre') => ((CAT[cat] || []).find(x => x[idk] == id) || {})[campo] || '—';
-const opcionesLote = (incluirVencidos = true) => CAT.lotes
-  .filter(l => l.cantidad_disponible > 0 && (incluirVencidos || diasHasta(l.fecha_vencimiento) >= 0))
-  .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento)) // FEFO
-  .map(l => [l.id_lote, `${l.codigo_lote} · ${l.producto} · vence ${fecha(l.fecha_vencimiento)} · ${l.cantidad_disponible} ${l.unidad_medida}`]);
+const medida = (n, u) => `${n} ${u === 'unidad' && n !== 1 ? 'unidades' : u}`;
+const opcionesLote = () => CAT.lotes.filter(l => l.cantidad_disponible > 0)
+  .map(l => [l.id_lote, `${l.codigo_lote} · ${l.producto} · vence ${fecha(l.fecha_vencimiento)} · ${medida(l.cantidad_disponible, l.unidad_medida)}`]);
+const opcionesEntrega = () => CAT.productos.filter(p => p.disponible > 0)
+  .map(p => [p.id_producto, `${p.nombre} · ${medida(p.disponible, p.unidad_medida)} sin vencer`]);
 const ACTIVO = { k: 'activo', t: 'Activo', tipo: 'checkbox' };
 const TEL = { k: 'telefono', t: 'Teléfono', tipo: 'tel' };
 const CORREO = { k: 'correo', t: 'Correo', tipo: 'email' };
@@ -53,15 +53,15 @@ const MODULOS = [
     campos: [
       { k: 'id_organizacion', t: 'Organización', tipo: 'select', op: () => CAT.organizaciones.filter(o => o.activo).map(o => [o.id_organizacion, o.nombre]) },
       { k: 'fecha_entrega', t: 'Fecha de entrega', tipo: 'date', req: 1, def: HOY },
-      { k: 'detalle', t: 'Lotes a entregar', tipo: 'lineas', ayuda: 'Los lotes aparecen del que vence primero al que vence último (FEFO).', campos: [
-        { k: 'id_lote', t: 'Lote', tipo: 'select', op: () => opcionesLote(false) },
+      { k: 'detalle', t: 'Productos a entregar', tipo: 'lineas', ayuda: 'El sistema toma primero los lotes que vencen antes (FEFO) y nunca los vencidos.', campos: [
+        { k: 'id_producto', t: 'Producto', tipo: 'select', op: opcionesEntrega },
         { k: 'cantidad', t: 'Cantidad', tipo: 'number', req: 1 }] }] },
 
   { id: 'ajustes', nombre: 'Ajustes', roles: AO, pk: 'id_ajuste', nuevo: 'Nuevo ajuste', soloCrear: 1,
     cols: [['Fecha', r => fecha(r.fecha)], ['Lote', r => nom('lotes', 'id_lote', r.id_lote, 'codigo_lote')],
-      ['Motivo', r => MOTIVOS[r.motivo]], ['Cantidad', 'cantidad'], ['Registró', 'registrado_por']],
+      ['Motivo', r => MOTIVOS[r.motivo]], ['Cantidad', 'cantidad'], ['Descripción', 'descripcion'], ['Registró', 'registrado_por']],
     campos: [
-      { k: 'id_lote', t: 'Lote', tipo: 'select', op: () => opcionesLote() },
+      { k: 'id_lote', t: 'Lote', tipo: 'select', op: opcionesLote },
       { k: 'motivo', t: 'Motivo', tipo: 'select', op: () => Object.entries(MOTIVOS) },
       { k: 'cantidad', t: 'Cantidad a dar de baja', tipo: 'number', req: 1 },
       { k: 'descripcion', t: 'Descripción', tipo: 'textarea' }] },
@@ -75,9 +75,10 @@ const MODULOS = [
     campos: [{ k: 'nombre', t: 'Nombre', req: 1 }, { k: 'contacto', t: 'Persona de contacto' }, TEL, CORREO, ACTIVO] },
 
   { id: 'productos', nombre: 'Productos', roles: AO, pk: 'id_producto', nuevo: 'Nuevo producto',
-    cols: [['Nombre', 'nombre'], ['Categoría', 'categoria'], ['Unidad', 'unidad_medida']],
+    cols: [['Nombre', 'nombre'], ['Categoría', 'categoria'], ['Unidad', 'unidad_medida'], ['Sin vencer', 'disponible'], ['Mínimo', 'stock_minimo']],
     campos: [{ k: 'nombre', t: 'Nombre', req: 1 }, { k: 'categoria', t: 'Categoría' },
-      { k: 'unidad_medida', t: 'Unidad de medida', tipo: 'select', op: () => ['kg', 'lb', 'L', 'unidad'] }] },
+      { k: 'unidad_medida', t: 'Unidad de medida', tipo: 'select', op: () => ['kg', 'lb', 'L', 'unidad'] },
+      { k: 'stock_minimo', t: 'Existencia mínima', tipo: 'number', min: 0, req: 1, def: () => 0, ayuda: 'Por debajo de esta cantidad, el producto aparece como existencia baja. Con 0 no se avisa.' }] },
 
   { id: 'reportes', nombre: 'Reportes', roles: TODOS, vista: 'reportes' },
   
@@ -91,7 +92,7 @@ const MODULOS = [
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let lotes = [], sesionActual = null, CAT = {}, modulo = null, editandoId = null;
+let lotes = [], visibles = [], sesionActual = null, CAT = {}, modulo = null, editandoId = null;
 
 function estadoLote(l) {
   const dias = diasHasta(l.fecha_vencimiento);
@@ -153,20 +154,11 @@ function filaLote(l) {
   return `<tr>
     <th scope="row">${esc(l.codigo_lote)}</th>
     <td>${esc(l.producto)}</td>
-    <td class="text-end">${l.cantidad_disponible} ${esc(l.unidad_medida)} <span class="text-body-secondary">de ${l.cantidad_inicial}</span></td>
+    <td class="text-end">${esc(medida(l.cantidad_disponible, l.unidad_medida))} <span class="text-body-secondary">de ${l.cantidad_inicial}</span></td>
     <td>${fecha(l.fecha_vencimiento)} <small class="text-body-secondary">(${cuando})</small></td>
     <td>${esc(l.ubicacion || '—')}</td>
     <td><span class="badge ${l.est.clase}">${l.est.texto}</span></td>
   </tr>`;
-}
-
-// Productos cuya existencia total sin vencer está por debajo del mínimo
-function existenciasBajas() {
-  return CAT.productos.map(p => ({ ...p, total: lotes
-    .filter(l => l.id_producto === p.id_producto && diasHasta(l.fecha_vencimiento) >= 0)
-    .reduce((suma, l) => suma + l.cantidad_disponible, 0) }))
-    .filter(p => p.total < EXISTENCIA_MINIMA)
-    .sort((a, b) => a.total - b.total);
 }
 
 function pintarInventario() {
@@ -178,10 +170,10 @@ function pintarInventario() {
     .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento)); // FEFO: primero en vencer, primero en salir
   const contar = c => todos.filter(l => l.est.clave === c).length;
 
-  const bajas = existenciasBajas();
+  const bajas = CAT.productos.filter(p => p.disponible < p.stock_minimo);
   $('aviso-bajas').hidden = !bajas.length;
   $('aviso-bajas').innerHTML = '<strong>Existencias bajas:</strong> '
-    + bajas.map(p => `${esc(p.nombre)} (${+p.total.toFixed(2)} ${esc(p.unidad_medida)})`).join(', ');
+    + bajas.map(p => `${esc(p.nombre)} (${esc(medida(p.disponible, p.unidad_medida))} de un mínimo de ${p.stock_minimo})`).join(', ');
 
   $('resumen').innerHTML = [
     [todos.length, 'Lotes con existencia', ''],
@@ -191,7 +183,7 @@ function pintarInventario() {
   ].map(([n, t, c]) => `<div class="col-12 col-sm-6 col-lg-3"><div class="card h-100 dato ${c}"><div class="card-body">
       <p class="fs-2 fw-bold mb-0">${n}</p><p class="mb-0 text-body-secondary">${t}</p></div></div></div>`).join('');
 
-  const visibles = todos.filter(l => (!estado || l.est.clave === estado) && (l.producto + ' ' + l.codigo_lote).toLowerCase().includes(q));
+  visibles = todos.filter(l => (!estado || l.est.clave === estado) && (l.producto + ' ' + l.codigo_lote).toLowerCase().includes(q));
   $('tabla-lotes').innerHTML = visibles.length
     ? visibles.map(filaLote).join('')
     : '<tr><td colspan="6" class="text-center py-4">Ningún lote coincide. Cambia la búsqueda o el estado.</td></tr>';
@@ -227,7 +219,7 @@ function controlHTML(c, v, id) {
     .map(([a, b]) => `<option value="${esc(a)}"${a == v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
   if (c.tipo === 'textarea') return `<textarea class="form-control" rows="2" ${base}>${esc(v ?? '')}</textarea>`;
   return `<input class="form-control" type="${c.tipo || 'text'}" value="${esc(v ?? '')}" ${base}`
-    + (c.tipo === 'number' ? ' min="0.01" step="0.01"' : c.tipo === 'password' ? ' autocomplete="new-password" minlength="8"' : '') + '>';
+    + (c.tipo === 'number' ? ` min="${c.min ?? 0.01}" step="0.01"` : c.tipo === 'password' ? ' autocomplete="new-password" minlength="8"' : '') + '>';
 }
 
 function campoHTML(c, v, id) {
@@ -309,14 +301,34 @@ async function pintarReporte() {
     : `<tr><td colspan="${cols.length}" class="text-center py-4">No hay datos para ese período.</td></tr>`;
 }
 ['r-tipo', 'r-desde', 'r-hasta'].forEach(id => $(id).addEventListener('change', pintarReporte));
-$('btn-csv').addEventListener('click', () => {
-  const cols = REPORTES[$('r-tipo').value], q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lineas = [cols.map(c => q(c[0])), ...reporte.map(f => cols.map(c => q(f[c[1]])))].map(l => l.join(',')).join('\r\n');
+
+/* ---------- Exportar a CSV (RF-09) ---------- */
+function celdaCSV(v) {
+  let t = String(v ?? '');
+  if (/^[=+\-@]/.test(t) && isNaN(t)) t = "'" + t; // evita que la hoja de cálculo lo ejecute como fórmula
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+function descargarCSV(nombre, encabezados, datos) {
+  const texto = [encabezados, ...datos].map(f => f.map(celdaCSV).join(',')).join('\r\n');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + lineas], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'reporte-' + $('r-tipo').value + '.csv';
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' }));
+  a.download = nombre + '.csv';
   a.click();
+  URL.revokeObjectURL(a.href);
+}
+$('btn-csv').addEventListener('click', () => {
+  const cols = REPORTES[$('r-tipo').value];
+  descargarCSV('reporte-' + $('r-tipo').value, cols.map(c => c[0]), reporte.map(f => cols.map(c => f[c[1]])));
 });
+$('btn-csv-lotes').addEventListener('click', () => descargarCSV('inventario',
+  ['Lote', 'Producto', 'Disponible', 'Recibido', 'Unidad', 'Vencimiento', 'Ubicación', 'Estado'],
+  visibles.map(l => [l.codigo_lote, l.producto, l.cantidad_disponible, l.cantidad_inicial, l.unidad_medida,
+    l.fecha_vencimiento, l.ubicacion, l.est.texto])));
+$('btn-csv-modulo').addEventListener('click', () => descargarCSV(modulo.id, modulo.cols.map(c => c[0]),
+  filas.map(f => modulo.cols.map(c => {
+    const v = typeof c[1] === 'function' ? c[1](f) : f[c[1]];
+    return c[2] ? v.replace(/<[^>]*>/g, '') : v; // las columnas con HTML se exportan solo con su texto
+  }))));
 
 /* ---------- Eventos ---------- */
 $('form-login').addEventListener('submit', async e => {
