@@ -1,4 +1,8 @@
 /* Ajustes sobre Bootstrap: paleta verde del banco de alimentos */
+@font-face {
+  font-family: "Public Sans"; font-weight: 100 900; font-display: swap;
+  src: url("vendor/public-sans/public-sans-latin-wght-normal.woff2") format("woff2");
+}
 :root {
   --bs-body-font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --bs-primary: #1f5f46;
@@ -13,6 +17,12 @@ body { background: #f3f5f1; color: #1c2a24; }
   --bs-btn-hover-bg: #174a37; --bs-btn-hover-border-color: #174a37;
   --bs-btn-active-bg: #133d2d; --bs-btn-active-border-color: #133d2d;
   --bs-btn-disabled-bg: #1f5f46; --bs-btn-disabled-border-color: #1f5f46;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #1f5f46; --bs-btn-border-color: #1f5f46;
+  --bs-btn-hover-bg: #1f5f46; --bs-btn-hover-border-color: #1f5f46;
+  --bs-btn-active-bg: #133d2d; --bs-btn-active-border-color: #133d2d;
 }
 
 .barra { background: #173d2e; }

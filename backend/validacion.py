@@ -54,13 +54,21 @@ def fecha(valor, etiqueta):
         raise ErrorApi(f"{etiqueta}: la fecha no es válida.") from None
 
 
-def cantidad(datos, campo="cantidad"):
+def fecha_pasada(valor, etiqueta):
+    """Fecha de algo que ya ocurrió: hoy o antes."""
+    dia = fecha(valor, etiqueta)
+    if dia > date.today():
+        raise ErrorApi(f"{etiqueta}: no puede ser una fecha futura.")
+    return dia
+
+
+def cantidad(datos, campo="cantidad", permite_cero=False):
     try:
         valor = Decimal(str(datos.get(campo)))
     except InvalidOperation:
         raise ErrorApi("La cantidad debe ser un número.") from None
-    if not valor.is_finite() or valor <= 0:
-        raise ErrorApi("La cantidad debe ser mayor que cero.")
+    if not valor.is_finite() or valor < 0 or (valor == 0 and not permite_cero):
+        raise ErrorApi("La cantidad no puede ser negativa." if permite_cero else "La cantidad debe ser mayor que cero.")
     if valor != round(valor, 2):
         raise ErrorApi("La cantidad admite como máximo dos decimales.")
     return valor

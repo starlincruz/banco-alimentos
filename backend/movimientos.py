@@ -2,14 +2,21 @@
 
 Los movimientos solo se crean: son el historial que explica las existencias.
 """
+from decimal import Decimal
+
 from flask import Blueprint, g, jsonify
 
 import db
 from auth import OPERACION, TODOS, registrar_bitacora, requiere
 from errores import ErrorApi
-from validacion import cantidad, cuerpo, fecha, identificador, lineas, opcion, texto
+from validacion import cantidad, cuerpo, fecha, fecha_pasada, identificador, lineas, opcion, texto
 
 bp = Blueprint("movimientos", __name__)
+
+
+def medida(cuanto, unidad):
+    """Cantidad sin ceros sobrantes y con su unidad: 480 unidades, 12.5 kg."""
+    return f"{cuanto.normalize():f} {'unidades' if unidad == 'unidad' and cuanto != 1 else unidad}"
 
 
 def descontar(id_lote, cuanto):
@@ -17,11 +24,11 @@ def descontar(id_lote, cuanto):
     lote = db.uno(
         """UPDATE lote SET cantidad_disponible = cantidad_disponible - %s
            WHERE id_lote = %s AND cantidad_disponible >= %s
-           RETURNING codigo_lote, fecha_vencimiento""",
+           RETURNING id_lote""",
         (cuanto, id_lote, cuanto),
     )
     if lote:
-        return lote
+        return
     lote = db.uno(
         """SELECT l.codigo_lote, l.cantidad_disponible, p.unidad_medida
            FROM lote l JOIN producto p USING (id_producto) WHERE id_lote = %s""",
@@ -30,7 +37,8 @@ def descontar(id_lote, cuanto):
     if lote is None:
         raise ErrorApi("Ese lote ya no existe.", 404)
     raise ErrorApi(
-        f"El lote {lote['codigo_lote']} solo tiene {lote['cantidad_disponible']} {lote['unidad_medida']} disponibles.", 409
+        f"El lote {lote['codigo_lote']} solo tiene "
+        f"{medida(lote['cantidad_disponible'], lote['unidad_medida'])} disponibles.", 409
     )
 
 
@@ -64,23 +72,27 @@ def donaciones():
 @requiere(OPERACION)
 def crear_donacion():
     d = cuerpo()
+    recepcion = fecha_pasada(d.get("fecha_recepcion"), "Fecha de recepción")
     fila = db.uno(
         """INSERT INTO donacion (id_donante, id_usuario, fecha_recepcion, observaciones)
            VALUES (%s, %s, %s, %s) RETURNING id_donacion""",
         (identificador(d, "id_donante", "Donante"), g.usuario["id_usuario"],
-         fecha(d.get("fecha_recepcion"), "Fecha de recepción"), texto(d, "observaciones", "Observaciones")),
+         recepcion, texto(d, "observaciones", "Observaciones")),
     )
     for linea in lineas(d, "lotes", "Productos recibidos"):
         codigo = texto(linea, "codigo_lote", "Código de lote", 30, True)
         if db.uno("SELECT 1 FROM lote WHERE codigo_lote = %s", (codigo,)):
             raise ErrorApi(f"El código de lote {codigo} ya existe.", 409)
         cuanto = cantidad(linea)
+        vence = fecha(linea.get("fecha_vencimiento"), "Vencimiento")
+        if vence < recepcion:
+            raise ErrorApi(f"El lote {codigo} ya estaba vencido al recibirlo.")
         db.ejecutar(
             """INSERT INTO lote (id_donacion, id_producto, codigo_lote, fecha_vencimiento,
                                  cantidad_inicial, cantidad_disponible, ubicacion)
                VALUES (%s, %s, %s, %s, %s, %s, %s)""",
             (fila["id_donacion"], identificador(linea, "id_producto", "Producto"), codigo,
-             fecha(linea.get("fecha_vencimiento"), "Vencimiento"), cuanto, cuanto,
+             vence, cuanto, cuanto,
              texto(linea, "ubicacion", "Ubicación", 60)),
         )
     registrar_bitacora(f"Registró la donación {fila['id_donacion']}", "donacion")
@@ -101,25 +113,60 @@ def entregas():
     ))
 
 
+def asignar_fefo(id_producto, cuanto, dia):
+    """Reparte la cantidad entre los lotes del producto, empezando por el que vence primero.
+
+    Solo usa lotes sin vencer y recibidos hasta el día de la entrega. Devuelve [(id_lote, cantidad)].
+    FOR UPDATE hace que dos entregas simultáneas del mismo producto esperen su turno.
+    """
+    lotes = db.todos(
+        """SELECT l.id_lote, l.cantidad_disponible
+           FROM lote l JOIN donacion d USING (id_donacion)
+           WHERE l.id_producto = %s AND l.cantidad_disponible > 0
+             AND l.fecha_vencimiento >= CURRENT_DATE AND d.fecha_recepcion <= %s
+           ORDER BY l.fecha_vencimiento, l.id_lote
+           FOR UPDATE OF l""",
+        (id_producto, dia),
+    )
+    disponible = sum((x["cantidad_disponible"] for x in lotes), Decimal(0))
+    if disponible < cuanto:
+        producto = db.uno("SELECT nombre, unidad_medida FROM producto WHERE id_producto = %s", (id_producto,))
+        if producto is None:
+            raise ErrorApi("Ese producto ya no existe.", 404)
+        raise ErrorApi(
+            f"De {producto['nombre']} solo hay {medida(disponible, producto['unidad_medida'])} "
+            "sin vencer para esa fecha.", 409)
+    reparto = []
+    for x in lotes:
+        if cuanto == 0:
+            break
+        parte = min(cuanto, x["cantidad_disponible"])
+        reparto.append((x["id_lote"], parte))
+        cuanto -= parte
+    return reparto
+
+
 @bp.post("/entregas")
 @requiere(OPERACION)
 def crear_entrega():
     d = cuerpo()
-    dia = fecha(d.get("fecha_entrega"), "Fecha de entrega")
-    detalle = [(identificador(x, "id_lote", "Lote"), cantidad(x)) for x in lineas(d, "detalle", "Lotes a entregar")]
+    dia = fecha_pasada(d.get("fecha_entrega"), "Fecha de entrega")
+    pedido = {}
+    for x in lineas(d, "detalle", "Productos a entregar"):
+        producto = identificador(x, "id_producto", "Producto")
+        pedido[producto] = pedido.get(producto, 0) + cantidad(x)
     fila = db.uno(
         """INSERT INTO entrega (id_organizacion, id_usuario, fecha_entrega)
            VALUES (%s, %s, %s) RETURNING id_entrega""",
         (identificador(d, "id_organizacion", "Organización"), g.usuario["id_usuario"], dia),
     )
-    for id_lote, cuanto in sorted(detalle):  # siempre en el mismo orden, para evitar bloqueos cruzados
-        lote = descontar(id_lote, cuanto)
-        if lote["fecha_vencimiento"] < dia:
-            raise ErrorApi(f"El lote {lote['codigo_lote']} está vencido y no se puede entregar.", 409)
-        db.ejecutar(
-            "INSERT INTO entrega_detalle (id_entrega, id_lote, cantidad) VALUES (%s, %s, %s)",
-            (fila["id_entrega"], id_lote, cuanto),
-        )
+    for producto, cuanto in sorted(pedido.items()):  # siempre en el mismo orden, para evitar bloqueos cruzados
+        for id_lote, parte in asignar_fefo(producto, cuanto, dia):
+            descontar(id_lote, parte)
+            db.ejecutar(
+                "INSERT INTO entrega_detalle (id_entrega, id_lote, cantidad) VALUES (%s, %s, %s)",
+                (fila["id_entrega"], id_lote, parte),
+            )
     registrar_bitacora(f"Registró la entrega {fila['id_entrega']}", "entrega")
     db.confirmar()
     return jsonify(fila), 201

@@ -26,7 +26,8 @@ CREATE TABLE producto (
   id_producto INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   nombre VARCHAR(120) NOT NULL,
   categoria VARCHAR(60),
-  unidad_medida VARCHAR(20) NOT NULL
+  unidad_medida VARCHAR(20) NOT NULL,
+  stock_minimo NUMERIC(10,2) NOT NULL DEFAULT 0 CHECK (stock_minimo >= 0)
 );
 
 CREATE TABLE donacion (
@@ -103,6 +104,17 @@ JOIN producto p ON p.id_producto = l.id_producto
 WHERE l.cantidad_disponible > 0
   AND l.fecha_vencimiento <= CURRENT_DATE + INTERVAL '30 days'
 ORDER BY l.fecha_vencimiento;
+
+-- Vista para alertas de existencias bajas (RF-05): solo cuenta lo que no ha vencido
+CREATE VIEW v_existencias_bajas AS
+SELECT p.id_producto, p.nombre AS producto, p.unidad_medida, p.stock_minimo,
+       COALESCE(SUM(l.cantidad_disponible), 0) AS disponible
+FROM producto p
+LEFT JOIN lote l ON l.id_producto = p.id_producto
+  AND l.fecha_vencimiento >= CURRENT_DATE
+GROUP BY p.id_producto
+HAVING COALESCE(SUM(l.cantidad_disponible), 0) < p.stock_minimo
+ORDER BY p.nombre;
 
 -- Datos iniciales de roles
 INSERT INTO rol (nombre) VALUES ('administrador'), ('operador'), ('consulta');

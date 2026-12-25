@@ -79,6 +79,19 @@ docker compose run --rm --build pruebas
 
 Usan una base temporal: no tocan tus datos.
 
+## Base de datos
+
+![Diagrama entidad-relación](docs/diagrama-er.svg)
+
+- [db/esquema.sql](db/esquema.sql): crea las tablas, el índice FEFO y las vistas de alertas.
+- [db/consultas.sql](db/consultas.sql): consultas de ejemplo sobre los datos de demostración.
+- [db/migraciones/](db/migraciones/): actualizan una base ya creada sin borrar sus datos.
+
+Ejecutar las consultas de ejemplo:
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/consultas.sql
+```
+
 ## Base de datos en servidor GNU/Linux
 
 El entorno de presentación es una máquina virtual Ubuntu en **Hyper-V**, con PostgreSQL y acceso remoto por SSH, administrada desde VS Code.
@@ -97,7 +110,9 @@ banco-alimentos/
 ├── frontend/           # Interfaz web responsive
 ├── nginx/              # Configuración del servidor web
 ├── db/
-│   └── esquema.sql     # Script de creación de tablas
+│   ├── esquema.sql     # Script de creación de tablas
+│   ├── consultas.sql   # Consultas de ejemplo
+│   └── migraciones/    # Cambios para bases ya creadas
 ├── docs/               # Guías de instalación, requerimientos, diagramas y manual
 ├── tests/              # Pruebas automatizadas
 ├── docker-compose.yml

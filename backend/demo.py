@@ -14,15 +14,15 @@ DONANTES = [("Supermercados La Cadena", "empresa", "809-555-0101", "donaciones@l
 ORGANIZACIONES = [("Hogar de Ancianos San José", "Sor Elena Ramírez", "809-555-0230", "hogar@example.org"),
                   ("Comedor Comunitario Esperanza", "Luis Almonte", "829-555-0288", "comedor@example.org"),
                   ("Escuela Nueva Vida", "Rosa Núñez", "849-555-0311", None)]
-# producto, categoría, unidad, código, donación, días hasta vencer, cantidad recibida, ubicación
-LOTES = [("Arroz", "Granos", "kg", "L-0001", 0, -5, 200, "Estante A1"),
-         ("Leche en polvo", "Lácteos", "kg", "L-0002", 1, 12, 80, "Estante B2"),
-         ("Habichuelas rojas", "Granos", "lb", "L-0003", 0, 20, 150, "Estante A2"),
-         ("Pan de molde", "Panadería", "unidad", "L-0004", 1, 3, 100, "Refrigerador"),
-         ("Aceite vegetal", "Aceites", "L", "L-0005", 1, 45, 60, "Estante C1"),
-         ("Pasta", "Granos", "unidad", "L-0006", 0, 120, 300, "Estante A3"),
-         ("Avena", "Cereales", "kg", "L-0007", 1, 75, 70, "Estante B1"),
-         ("Atún en lata", "Enlatados", "unidad", "L-0008", 0, 300, 500, "Estante C2")]
+# producto, categoría, unidad, código, donación, días hasta vencer, cantidad recibida, ubicación, existencia mínima
+LOTES = [("Arroz", "Granos", "kg", "L-0001", 0, -5, 200, "Estante A1", 50),
+         ("Leche en polvo", "Lácteos", "kg", "L-0002", 1, 12, 80, "Estante B2", 30),
+         ("Habichuelas rojas", "Granos", "lb", "L-0003", 0, 20, 150, "Estante A2", 40),
+         ("Pan de molde", "Panadería", "unidad", "L-0004", 1, 3, 100, "Refrigerador", 40),
+         ("Aceite vegetal", "Aceites", "L", "L-0005", 1, 45, 60, "Estante C1", 20),
+         ("Pasta", "Granos", "unidad", "L-0006", 0, 120, 300, "Estante A3", 100),
+         ("Avena", "Cereales", "kg", "L-0007", 1, 75, 70, "Estante B1", 30),
+         ("Atún en lata", "Enlatados", "unidad", "L-0008", 0, 300, 500, "Estante C2", 100)]
 # organización, hace cuántos días, [(lote, cantidad)]
 ENTREGAS = [(0, 8, [(0, 160), (2, 60)]), (1, 4, [(1, 55), (3, 60), (5, 90)]), (2, 1, [(7, 20)])]
 
@@ -48,8 +48,9 @@ def cargar(clave):
                            fecha_recepcion=hoy - timedelta(days=dias), observaciones=obs)
                   for i, dias, obs in ((0, 40, "Donación mensual"), (1, 10, None))]
     lotes = []
-    for nombre, categoria, unidad, codigo, donacion, vence, cuanto, ubicacion in LOTES:
-        producto = insertar("producto", nombre=nombre, categoria=categoria, unidad_medida=unidad)
+    for nombre, categoria, unidad, codigo, donacion, vence, cuanto, ubicacion, minimo in LOTES:
+        producto = insertar("producto", nombre=nombre, categoria=categoria, unidad_medida=unidad,
+                            stock_minimo=minimo)
         lotes.append(insertar("lote", id_donacion=donaciones[donacion], id_producto=producto, codigo_lote=codigo,
                               fecha_vencimiento=hoy + timedelta(days=vence), cantidad_inicial=cuanto,
                               cantidad_disponible=cuanto, ubicacion=ubicacion))

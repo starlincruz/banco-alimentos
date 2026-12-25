@@ -36,6 +36,16 @@ docker compose ps                               # deben aparecer web, backend y 
 
 Las donaciones, entregas y ajustes no se editan ni se eliminan: son el historial que explica las existencias. Para corregir una cantidad de más, registra un ajuste.
 
+## Si ya tenías la base creada
+
+El esquema solo se ejecuta en una base nueva. Para agregar la existencia mínima (`stock_minimo`) sin borrar tus datos:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/migraciones/001_stock_minimo.sql
+```
+
+Luego indica el mínimo de cada producto en la pantalla **Productos**.
+
 ## Al programar
 
 - Los cambios en `frontend/` se ven al recargar la página.
@@ -48,5 +58,5 @@ Las donaciones, entregas y ajustes no se editan ni se eliminan: son el historial
 | Síntoma | Solución |
 |---|---|
 | El correo o la contraseña no son correctos | Carga los datos de demostración con `flask cargar-demo`. |
-| `502 Bad Gateway` | El backend está arrancando o falló: `docker compose logs backend`. Si lo acabas de reconstruir, `docker compose restart web`. |
+| `502 Bad Gateway` | El backend está arrancando o falló: `docker compose logs backend`. |
 | `port is already allocated` | Otro programa usa el puerto 8080: ciérralo. |

@@ -6,7 +6,7 @@ from werkzeug.security import generate_password_hash
 import db
 from auth import ADMIN, OPERACION, TODOS, exigir, registrar_bitacora, requiere
 from errores import ErrorApi
-from validacion import booleano, cuerpo, opcion, texto
+from validacion import booleano, cantidad, cuerpo, opcion, texto
 
 bp = Blueprint("catalogos", __name__)
 
@@ -16,6 +16,7 @@ def leer_producto(d, _nuevo):
         "nombre": texto(d, "nombre", "Nombre", 120, True),
         "categoria": texto(d, "categoria", "Categoría", 60),
         "unidad_medida": texto(d, "unidad_medida", "Unidad de medida", 20, True),
+        "stock_minimo": cantidad({"stock_minimo": 0, **d}, "stock_minimo", permite_cero=True),
     }
 
 
@@ -57,7 +58,11 @@ def leer_usuario(d, nuevo):
 
 # recurso: tabla, clave primaria, consulta de la lista, lector del formulario, roles que leen y que modifican
 RECURSOS = {
-    "productos": ("producto", "id_producto", "SELECT * FROM producto ORDER BY nombre",
+    "productos": ("producto", "id_producto",
+                  """SELECT p.*, COALESCE(SUM(l.cantidad_disponible), 0) AS disponible
+                     FROM producto p LEFT JOIN lote l
+                       ON l.id_producto = p.id_producto AND l.fecha_vencimiento >= CURRENT_DATE
+                     GROUP BY p.id_producto ORDER BY p.nombre""",
                   leer_producto, TODOS, OPERACION),
     "donantes": ("donante", "id_donante", "SELECT * FROM donante ORDER BY nombre",
                  leer_donante, OPERACION, OPERACION),
