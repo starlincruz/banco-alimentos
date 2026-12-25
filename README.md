@@ -77,7 +77,13 @@ Más detalles: [Guía 3: Entorno web local](docs/guia-entorno-web.md).
 docker compose run --rm --build pruebas
 ```
 
-Usan una base temporal: no tocan tus datos.
+Usan una base temporal: no tocan tus datos. También se ejecutan solas en cada pull request (GitHub Actions).
+
+Qué debe hacer el sistema: [Requerimientos](docs/requerimientos.md). Resultados: [Pruebas de aceptación](docs/pruebas-aceptacion.md).
+
+## Respaldos
+
+El servicio `respaldo` guarda una copia diaria de la base en `respaldos/` y conserva las 14 más recientes. Cómo crear una al momento o restaurarla: [Guía 3](docs/guia-entorno-web.md#respaldos).
 
 ## Base de datos
 
@@ -114,6 +120,7 @@ banco-alimentos/
 │   ├── consultas.sql   # Consultas de ejemplo
 │   └── migraciones/    # Cambios para bases ya creadas
 ├── docs/               # Guías de instalación, requerimientos, diagramas y manual
+├── scripts/            # Respaldo y restauración de la base
 ├── tests/              # Pruebas automatizadas
 ├── docker-compose.yml
 ├── .env.example        # Plantilla de variables (copiar a .env)
@@ -138,13 +145,11 @@ Este proyecto se distribuye bajo la licencia [GNU GPLv3](https://www.gnu.org/lic
 
 Proyecto desarrollado por el Grupo [8] de la asignatura Desarrollo de Proyectos con Software Libre, UAPA.
 
-| Rol | Integrante |
+**Integrantes:** Scarly Cruz, Gilbert Ramirez, Josué Valdez, Enmanuel Monegro, Cristian Simon, Germayoni Medrano, Kenny Sabino y Esthel Lahoz.
+
+| Área | Responsable |
 |---|---|
-| P1 Coordinador y repositorio | [Scarly Cruz] |
-| P2 Análisis funcional | [Scarly Cruz] |
-| P3 Análisis de calidad | [MEDRANO] |
-| P4 Backend donaciones | [YourBlack] |
-| P5 Backend inventario | [KENNN] |
-| P6 Backend entregas | [] |
-| P7 Frontend | [Gilbert Ramirez] |
-| P8 QA y documentación | [V A L D E Z & Scarly Cruz] |
+| Coordinación, repositorio y análisis | Scarly Cruz |
+| Base de datos, integración del backend y documentación | Scarly Cruz |
+| Frontend | Gilbert Ramirez |
+| Módulo inicial de inventario y pruebas de aceptación | Josué Valdez |

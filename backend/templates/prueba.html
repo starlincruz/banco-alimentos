@@ -14,7 +14,7 @@
     <h1 class="h3">Página de prueba: Banco de Alimentos del Norte</h1>
     <p class="alert alert-success">Conexión exitosa con la base de datos <strong>{{ servidor.base }}</strong> (PostgreSQL {{ servidor.version }}).</p>
     <h2 class="h5">Productos registrados ({{ productos|length }})</h2>
-    <div class="table-responsive">
+    <div class="table-responsive" role="region" aria-label="Productos registrados" tabindex="0">
       <table class="table bg-white border align-middle">
         <thead class="table-light"><tr><th>ID</th><th>Producto</th><th>Categoría</th><th class="text-end">Disponible</th></tr></thead>
         <tbody>

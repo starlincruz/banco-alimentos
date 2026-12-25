@@ -14,13 +14,14 @@ Navegador ──► Nginx (localhost:8080) ──► Flask (/api y /prueba) ─�
 | `web` | Servidor web Nginx | `nginx/`, `frontend/` |
 | `backend` | API en Python con Flask | `backend/` |
 | `db` | PostgreSQL 16 | `db/` |
+| `respaldo` | Copia diaria de la base | `scripts/`, `respaldos/` |
 
 ## Ponerlo en marcha
 
 ```bash
 docker compose up -d --build
 docker compose exec backend flask cargar-demo   # solo la primera vez, con la base vacía
-docker compose ps                               # deben aparecer web, backend y db
+docker compose ps                               # deben aparecer web, backend, db y respaldo
 ```
 
 - Página de prueba: <http://localhost:8080/prueba>. Muestra la conexión y el listado de productos.
@@ -45,6 +46,18 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 ```
 
 Luego indica el mínimo de cada producto en la pantalla **Productos**.
+
+## Respaldos
+
+El servicio `respaldo` crea una copia al día en `respaldos/`, mientras Docker esté encendido, y conserva las 14 más recientes.
+
+```bash
+docker compose exec respaldo respaldo.sh ahora                 # crear una copia ahora
+docker compose exec respaldo ls /respaldos                     # ver las copias
+docker compose exec respaldo restaurar.sh ARCHIVO.dump         # ⚠️ reemplaza todos los datos actuales
+```
+
+Antes de restaurar, el sistema guarda una copia de lo que hay. Los archivos contienen datos personales: no se suben a GitHub. Guarda alguna copia fuera del equipo, porque si se daña el disco se pierden la base y sus respaldos.
 
 ## Al programar
 

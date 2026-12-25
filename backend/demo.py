@@ -2,9 +2,9 @@
 from datetime import date, timedelta
 
 import click
-from werkzeug.security import generate_password_hash
 
 import db
+from claves import crear_hash
 
 USUARIOS = [("Ana Admin", "admin@demo.com", "administrador"), ("Omar Operador", "operador@demo.com", "operador"),
             ("Carla Consulta", "consulta@demo.com", "consulta")]
@@ -37,7 +37,7 @@ def insertar(tabla, **valores):
 def cargar(clave):
     hoy = date.today()
     roles = {r["nombre"]: r["id_rol"] for r in db.todos("SELECT * FROM rol")}
-    usuarios = [insertar("usuario", nombre=n, correo=c, password_hash=generate_password_hash(clave), id_rol=roles[r])
+    usuarios = [insertar("usuario", nombre=n, correo=c, password_hash=crear_hash(clave), id_rol=roles[r])
                 for n, c, r in USUARIOS]
     operador = usuarios[1]
     donantes = [insertar("donante", nombre=n, tipo=t, telefono=tel, correo=c, activo=a)

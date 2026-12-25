@@ -32,6 +32,7 @@
               <button class="btn btn-primary w-100" type="submit">Entrar</button>
             </form>
             <p class="small text-body-secondary mt-3 mb-0">Demostración: admin@demo.com, operador@demo.com o consulta@demo.com. Contraseña: demo123.</p>
+            <p class="small mt-2 mb-0"><a href="privacidad.html">Aviso de privacidad</a></p>
           </div>
         </div>
       </div>
@@ -83,7 +84,7 @@
       </form>
       <p id="conteo" class="text-body-secondary" aria-live="polite"></p>
 
-      <div class="table-responsive">
+      <div class="table-responsive" role="region" aria-label="Lotes" tabindex="0">
         <table class="table table-hover align-middle bg-white border">
           <caption class="visually-hidden">Lotes con existencia, ordenados por fecha de vencimiento (primero en vencer, primero en salir)</caption>
           <thead class="table-light">
@@ -110,7 +111,7 @@
           </div>
         </div>
         <div id="mod-aviso" class="alert alert-danger" role="alert" hidden></div>
-        <div class="table-responsive">
+        <div class="table-responsive" role="region" aria-label="Registros" tabindex="0">
           <table class="table table-hover align-middle bg-white border">
             <caption class="visually-hidden" id="mod-caption"></caption>
             <thead class="table-light"><tr id="mod-cabecera"></tr></thead>
@@ -134,7 +135,7 @@
           <div class="col-6 col-md-3"><label for="r-hasta" class="form-label">Hasta</label><input id="r-hasta" type="date" class="form-control"></div>
           <div class="col-12 col-md-3 d-grid"><button id="btn-csv" type="button" class="btn btn-outline-primary">Exportar a CSV</button></div>
         </div>
-        <div class="table-responsive">
+        <div class="table-responsive" role="region" aria-label="Resultado del reporte" tabindex="0">
           <table class="table bg-white border align-middle">
             <caption class="visually-hidden">Resultado del reporte</caption>
             <thead class="table-light"><tr id="r-cabecera"></tr></thead>
@@ -143,6 +144,8 @@
         </div>
       </div>
     </main>
+
+    <footer class="container pb-4 small"><a href="privacidad.html">Aviso de privacidad</a></footer>
 
     <div class="modal fade" id="modal-form" tabindex="-1" aria-labelledby="modal-titulo" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-scrollable">

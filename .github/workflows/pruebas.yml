@@ -1,0 +1,27 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar variables de entorno
+        run: cp .env.example .env
+      - name: Revisar la sintaxis de la interfaz
+        run: for f in frontend/*.js; do node --check "$f"; done
+      - name: Pruebas y cobertura (mínimo 70 %)
+        run: docker compose run --rm --build pruebas
+      - name: Comprobar que el sistema levanta
+        run: |
+          docker compose up -d --build
+          docker compose exec -T backend flask cargar-demo
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/prueba | grep "Conexión exitosa"

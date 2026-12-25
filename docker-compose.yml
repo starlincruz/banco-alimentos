@@ -37,6 +37,25 @@ services:
     depends_on:
       - backend
 
+  # Respaldo diario en la carpeta respaldos/ (no se sube a GitHub)
+  respaldo:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Santo_Domingo
+    volumes:
+      - ./scripts/respaldo.sh:/usr/local/bin/respaldo.sh:ro
+      - ./scripts/restaurar.sh:/usr/local/bin/restaurar.sh:ro
+      - ./respaldos:/respaldos
+    entrypoint: ["respaldo.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   # Pruebas automatizadas: docker compose run --rm --build pruebas
   pruebas:
     build: ./backend
@@ -46,7 +65,7 @@ services:
     volumes:
       - ./tests:/app/tests:ro
       - ./db:/app/db:ro
-    command: ["pytest", "-q", "-p", "no:cacheprovider", "tests"]
+    command: ["pytest", "-q", "-p", "no:cacheprovider", "--cov=/app", "--cov-config=tests/.coveragerc", "--cov-report=term-missing", "--cov-fail-under=70", "tests"]
     depends_on:
       db:
         condition: service_healthy

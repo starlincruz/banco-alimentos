@@ -9,6 +9,8 @@
   --bs-primary-rgb: 31, 95, 70;
   --bs-link-color: #1f5f46;
   --bs-link-hover-color: #133d2d;
+  --bs-link-color-rgb: 31, 95, 70;
+  --bs-link-hover-color-rgb: 19, 61, 45;
 }
 body { background: #f3f5f1; color: #1c2a24; }
 
@@ -34,6 +36,9 @@ body { background: #f3f5f1; color: #1c2a24; }
 .dato { border-left: 6px solid #1f5f46; }
 .dato.alerta { border-left-color: #b45309; }
 .dato.vencido { border-left-color: #b02a37; }
+
+/* Mantiene dentro de la tabla los textos ocultos para lectores de pantalla; sin esto, la página se desborda en móvil */
+.table-responsive { position: relative; }
 
 /* Accesibilidad: enlace para saltar el menú y foco visible */
 .saltar { position: absolute; left: -999px; top: 0; z-index: 2000; background: #fff; color: #000; padding: .5rem 1rem; }
