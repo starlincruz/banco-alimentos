@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Banco de Alimentos del Norte">
+  <rect width="96" height="96" rx="22" fill="#1f5f46"/>
+  <!-- hoja y tallo -->
+  <path d="M48 28c0-6 1-10 4-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M53 22c2-9 10-12 19-11-1 9-9 14-19 11z" fill="#8fd19e"/>
+  <!-- manzana -->
+  <path d="M48 29c-5-4-23-5-23 13 0 14 9 26 16 26h14c7 0 16-12 16-26 0-18-18-17-23-13z" fill="#fff"/>
+  <!-- caja de donación -->
+  <path d="M14 53h68l-5 27a4 4 0 0 1-4 3H23a4 4 0 0 1-4-3z" fill="#f2b84b"/>
+  <path d="M16.500 66h63" stroke="#c98a1b" stroke-width="3"/>
+  <rect x="11" y="49" width="74" height="9" rx="3" fill="#ffd27a"/>
+</svg>

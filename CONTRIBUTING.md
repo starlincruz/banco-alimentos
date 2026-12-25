@@ -5,6 +5,7 @@
 | Guía | Quién la sigue | Qué obtienes |
 |---|---|---|
 | [**Guía 1: WSL, Docker y VS Code**](docs/guia-wsl-docker.md) | **Todos los integrantes** | Tu copia del proyecto y tu propia base de datos local para programar y probar. |
+| [**Guía 3: Entorno web local**](docs/guia-entorno-web.md) | **Todos los integrantes** | El sistema completo funcionando en `localhost:8080`. |
 | [Guía 2: VM en Hyper-V con VS Code](docs/guia-vm-hyperv.md) | Opcional | Un servidor Ubuntu con PostgreSQL y SSH, como el entorno de presentación. |
 
 Cada integrante trabaja con **su propia base local**. Lo que compartimos es el **código** en GitHub.

@@ -1,3 +1,5 @@
+<img src="frontend/logo.svg" alt="Logo de Banco de Alimentos del Norte" width="96">
+
 # Banco de Alimentos: Plataforma de Inventario
 
 Sistema web libre para registrar donaciones, controlar el inventario por lote y vencimiento, y gestionar las entregas a organizaciones beneficiarias.
@@ -17,8 +19,9 @@ Proyecto final de la asignatura **Desarrollo de Software Libre**, Universidad Ab
 ## Tecnologías
 
 - **Base de datos:** PostgreSQL 16
-- **Backend:** [por definir: Django o Flask]
-- **Frontend:** [por definir]
+- **Backend:** Python con Flask
+- **Frontend:** HTML, JavaScript y Bootstrap 5
+- **Servidor web:** Nginx
 - **Contenedores:** Docker y Docker Compose
 - **Integración continua:** GitHub Actions
 
@@ -43,17 +46,38 @@ Proyecto final de la asignatura **Desarrollo de Software Libre**, Universidad Ab
    nano .env
    ```
 
-3. Levanta la base de datos:
+3. Levanta el sistema (base de datos, backend y servidor web):
    ```bash
-   docker compose up -d
+   docker compose up -d --build
    ```
 
-   El contenedor queda disponible en `localhost:5433`. El script `db/esquema.sql` se ejecuta solo la primera vez que se crea el volumen.
+   La base de datos queda disponible en `localhost:5433`. El script `db/esquema.sql` se ejecuta solo la primera vez que se crea el volumen.
 
 4. Verifica las tablas:
    ```bash
    psql -h localhost -p 5433 -U admin -d bancoalimentos -c "\dt"
    ```
+
+5. Carga los datos de demostración (solo funciona si la base está vacía):
+   ```bash
+   docker compose exec backend flask cargar-demo
+   ```
+
+6. Abre el navegador:
+   - Sistema: <http://localhost:8080>
+   - Página de prueba de la conexión: <http://localhost:8080/prueba>
+
+   Usuarios: `admin@demo.com`, `operador@demo.com` y `consulta@demo.com`, con la contraseña `demo123`. Son solo para el entorno local.
+
+Más detalles: [Guía 3: Entorno web local](docs/guia-entorno-web.md).
+
+## Pruebas
+
+```bash
+docker compose run --rm --build pruebas
+```
+
+Usan una base temporal: no tocan tus datos.
 
 ## Base de datos en servidor GNU/Linux
 
@@ -69,8 +93,9 @@ Paso a paso completo: [Guía 2: VM en Hyper-V con VS Code](docs/guia-vm-hyperv.m
 
 ```
 banco-alimentos/
-├── backend/            # API y lógica de negocio
+├── backend/            # API y lógica de negocio (Flask)
 ├── frontend/           # Interfaz web responsive
+├── nginx/              # Configuración del servidor web
 ├── db/
 │   └── esquema.sql     # Script de creación de tablas
 ├── docs/               # Guías de instalación, requerimientos, diagramas y manual

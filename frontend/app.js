@@ -1,8 +1,8 @@
 /* Banco de Alimentos del Norte — Interfaz (login y módulos).
-   Todos los datos vienen del objeto API, definido en datos.js con datos de DEMOSTRACIÓN.
-   Para conectar el backend real, reemplaza datos.js por una versión con fetch (ver el final de datos.js). */
+   Todos los datos vienen del objeto API, definido en api.js, que habla con el backend. */
 
 const DIAS_ALERTA = 30; // igual que la vista v_proximos_a_vencer de la base de datos
+const EXISTENCIA_MINIMA = 50; // por debajo de esta cantidad sin vencer, el producto aparece como existencia baja
 
 /* ---------- Fechas ---------- */
 const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -20,7 +20,8 @@ const AO = ['administrador', 'operador'], TODOS = [...AO, 'consulta'];
 const MOTIVOS = { merma: 'Merma', dano: 'Daño', vencimiento: 'Vencimiento' };
 const insignia = (ok, si, no) => `<span class="badge ${ok ? 'text-bg-success' : 'text-bg-secondary'}">${ok ? si : no}</span>`;
 const nom = (cat, idk, id, campo = 'nombre') => ((CAT[cat] || []).find(x => x[idk] == id) || {})[campo] || '—';
-const opcionesLote = () => CAT.lotes.filter(l => l.cantidad_disponible > 0)
+const opcionesLote = (incluirVencidos = true) => CAT.lotes
+  .filter(l => l.cantidad_disponible > 0 && (incluirVencidos || diasHasta(l.fecha_vencimiento) >= 0))
   .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento)) // FEFO
   .map(l => [l.id_lote, `${l.codigo_lote} · ${l.producto} · vence ${fecha(l.fecha_vencimiento)} · ${l.cantidad_disponible} ${l.unidad_medida}`]);
 const ACTIVO = { k: 'activo', t: 'Activo', tipo: 'checkbox' };
@@ -53,14 +54,14 @@ const MODULOS = [
       { k: 'id_organizacion', t: 'Organización', tipo: 'select', op: () => CAT.organizaciones.filter(o => o.activo).map(o => [o.id_organizacion, o.nombre]) },
       { k: 'fecha_entrega', t: 'Fecha de entrega', tipo: 'date', req: 1, def: HOY },
       { k: 'detalle', t: 'Lotes a entregar', tipo: 'lineas', ayuda: 'Los lotes aparecen del que vence primero al que vence último (FEFO).', campos: [
-        { k: 'id_lote', t: 'Lote', tipo: 'select', op: opcionesLote },
+        { k: 'id_lote', t: 'Lote', tipo: 'select', op: () => opcionesLote(false) },
         { k: 'cantidad', t: 'Cantidad', tipo: 'number', req: 1 }] }] },
 
   { id: 'ajustes', nombre: 'Ajustes', roles: AO, pk: 'id_ajuste', nuevo: 'Nuevo ajuste', soloCrear: 1,
     cols: [['Fecha', r => fecha(r.fecha)], ['Lote', r => nom('lotes', 'id_lote', r.id_lote, 'codigo_lote')],
       ['Motivo', r => MOTIVOS[r.motivo]], ['Cantidad', 'cantidad'], ['Registró', 'registrado_por']],
     campos: [
-      { k: 'id_lote', t: 'Lote', tipo: 'select', op: opcionesLote },
+      { k: 'id_lote', t: 'Lote', tipo: 'select', op: () => opcionesLote() },
       { k: 'motivo', t: 'Motivo', tipo: 'select', op: () => Object.entries(MOTIVOS) },
       { k: 'cantidad', t: 'Cantidad a dar de baja', tipo: 'number', req: 1 },
       { k: 'descripcion', t: 'Descripción', tipo: 'textarea' }] },
@@ -89,9 +90,6 @@ const MODULOS = [
 /* ---------- Utilidades ---------- */
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const guardarSesion = s => { try { sessionStorage.setItem('sesion', JSON.stringify(s)); } catch (e) {} };
-const leerSesion = () => { try { return JSON.parse(sessionStorage.getItem('sesion')); } catch (e) { return null; } };
-const borrarSesion = () => { try { sessionStorage.removeItem('sesion'); } catch (e) {} };
 
 let lotes = [], sesionActual = null, CAT = {}, modulo = null, editandoId = null;
 
@@ -103,6 +101,13 @@ function estadoLote(l) {
 }
 
 /* ---------- Pantallas ---------- */
+function cerrarSesion() {
+  sesionActual = null;
+  const modal = bootstrap.Modal.getInstance($('modal-form'));
+  if (modal) modal.hide();
+  mostrarLogin();
+}
+
 function mostrarLogin() {
   $('vista-app').hidden = true;
   $('vista-login').hidden = false;
@@ -121,7 +126,10 @@ async function mostrarApp(sesion) {
 
 // Catálogos que usan los formularios y las tablas (listas desplegables, nombres, lotes)
 async function cargarCat() {
-  for (const k of ['lotes', 'donantes', 'productos', 'organizaciones', 'roles']) CAT[k] = await API.listar(k).catch(() => []);
+  const permitidos = { lotes: TODOS, productos: TODOS, donantes: AO, organizaciones: AO, roles: ['administrador'] };
+  await Promise.all(Object.entries(permitidos).map(async ([k, roles]) => {
+    CAT[k] = roles.includes(sesionActual?.rol) ? await API.listar(k).catch(() => []) : [];
+  }));
 }
 
 async function irA(id) {
@@ -152,6 +160,15 @@ function filaLote(l) {
   </tr>`;
 }
 
+// Productos cuya existencia total sin vencer está por debajo del mínimo
+function existenciasBajas() {
+  return CAT.productos.map(p => ({ ...p, total: lotes
+    .filter(l => l.id_producto === p.id_producto && diasHasta(l.fecha_vencimiento) >= 0)
+    .reduce((suma, l) => suma + l.cantidad_disponible, 0) }))
+    .filter(p => p.total < EXISTENCIA_MINIMA)
+    .sort((a, b) => a.total - b.total);
+}
+
 function pintarInventario() {
   const q = $('buscar').value.trim().toLowerCase();
   const estado = $('filtro-estado').value;
@@ -161,11 +178,17 @@ function pintarInventario() {
     .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento)); // FEFO: primero en vencer, primero en salir
   const contar = c => todos.filter(l => l.est.clave === c).length;
 
+  const bajas = existenciasBajas();
+  $('aviso-bajas').hidden = !bajas.length;
+  $('aviso-bajas').innerHTML = '<strong>Existencias bajas:</strong> '
+    + bajas.map(p => `${esc(p.nombre)} (${+p.total.toFixed(2)} ${esc(p.unidad_medida)})`).join(', ');
+
   $('resumen').innerHTML = [
     [todos.length, 'Lotes con existencia', ''],
     [contar('por-vencer'), 'Por vencer en 30 días', 'alerta'],
-    [contar('vencido'), 'Vencidos con existencia', 'vencido']
-  ].map(([n, t, c]) => `<div class="col-12 col-sm-4"><div class="card h-100 dato ${c}"><div class="card-body">
+    [contar('vencido'), 'Vencidos con existencia', 'vencido'],
+    [bajas.length, 'Productos con existencia baja', 'alerta']
+  ].map(([n, t, c]) => `<div class="col-12 col-sm-6 col-lg-3"><div class="card h-100 dato ${c}"><div class="card-body">
       <p class="fs-2 fw-bold mb-0">${n}</p><p class="mb-0 text-body-secondary">${t}</p></div></div></div>`).join('');
 
   const visibles = todos.filter(l => (!estado || l.est.clave === estado) && (l.producto + ' ' + l.codigo_lote).toLowerCase().includes(q));
@@ -304,7 +327,6 @@ $('form-login').addEventListener('submit', async e => {
   if (!correo || !clave) { error.textContent = 'Escribe tu correo y tu contraseña.'; error.hidden = false; return; }
   try {
     const sesion = await API.login(correo, clave);
-    guardarSesion(sesion);
     $('clave').value = '';
     mostrarApp(sesion);
   } catch (ex) {
@@ -312,13 +334,10 @@ $('form-login').addEventListener('submit', async e => {
     $('clave').select();
   }
 });
-$('btn-salir').addEventListener('click', () => { borrarSesion(); sesionActual = null; mostrarLogin(); });
+$('btn-salir').addEventListener('click', async () => { await API.logout().catch(() => {}); cerrarSesion(); });
 $('form-filtros').addEventListener('submit', e => e.preventDefault());
 $('buscar').addEventListener('input', pintarInventario);
 $('filtro-estado').addEventListener('change', pintarInventario);
 
 /* ---------- Inicio ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  const sesionGuardada = leerSesion();
-  if (sesionGuardada) mostrarApp(sesionGuardada); else mostrarLogin();
-});
+API.sesion().then(mostrarApp, mostrarLogin);
