@@ -1,0 +1,37 @@
+/* Ajustes sobre Bootstrap: paleta verde del banco de alimentos */
+:root {
+  --bs-body-font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-primary: #1f5f46;
+  --bs-primary-rgb: 31, 95, 70;
+  --bs-link-color: #1f5f46;
+  --bs-link-hover-color: #133d2d;
+}
+body { background: #f3f5f1; color: #1c2a24; }
+
+.btn-primary {
+  --bs-btn-bg: #1f5f46; --bs-btn-border-color: #1f5f46;
+  --bs-btn-hover-bg: #174a37; --bs-btn-hover-border-color: #174a37;
+  --bs-btn-active-bg: #133d2d; --bs-btn-active-border-color: #133d2d;
+  --bs-btn-disabled-bg: #1f5f46; --bs-btn-disabled-border-color: #1f5f46;
+}
+
+.barra { background: #173d2e; }
+.barra .nav-link { color: #dbe7e0; }
+.barra .nav-link.active { color: #fff; font-weight: 600; box-shadow: inset 0 -3px 0 #f2b84b; }
+.barra .nav-link.disabled { color: #a9bdb2; }
+
+/* Tarjetas de resumen: el borde de color indica el tipo de dato */
+.dato { border-left: 6px solid #1f5f46; }
+.dato.alerta { border-left-color: #b45309; }
+.dato.vencido { border-left-color: #b02a37; }
+
+/* Accesibilidad: enlace para saltar el menú y foco visible */
+.saltar { position: absolute; left: -999px; top: 0; z-index: 2000; background: #fff; color: #000; padding: .5rem 1rem; }
+.saltar:focus { left: 0; }
+:focus-visible { outline: 3px solid #0b5ed7; outline-offset: 2px; }
+.barra :focus-visible { outline-color: #fff; }
+main:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
