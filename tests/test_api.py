@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from werkzeug.security import generate_password_hash
 
 import db
 
@@ -25,6 +26,23 @@ def test_login_rechaza_clave_incorrecta_y_logout_cierra(app, entrar):
     assert c.get("/api/sesion").json == {"nombre": "Ana Admin", "rol": "administrador"}
     c.post("/api/logout")
     assert c.get("/api/sesion").status_code == 401
+
+
+def test_hash_anterior_se_actualiza_a_argon2(app, entrar):
+    def guardado():
+        return db.uno("SELECT password_hash FROM usuario WHERE correo = 'admin@demo.com'")["password_hash"]
+
+    with app.app_context():
+        assert guardado().startswith("$argon2id$")
+        db.ejecutar("UPDATE usuario SET password_hash = %s WHERE correo = 'admin@demo.com'",
+                    (generate_password_hash("demo123"),))
+        db.confirmar()
+    mala = app.test_client().post("/api/login", json={"correo": "admin@demo.com", "clave": "otra"})
+    assert mala.status_code == 401
+    entrar("admin")
+    with app.app_context():
+        assert guardado().startswith("$argon2id$")
+    entrar("admin")
 
 
 @pytest.mark.parametrize("ruta", ["lotes", "productos", "donantes", "usuarios", "donaciones", "reportes/entregas"])

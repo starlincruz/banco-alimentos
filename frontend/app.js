@@ -27,6 +27,7 @@ const opcionesEntrega = () => CAT.productos.filter(p => p.disponible > 0)
 const ACTIVO = { k: 'activo', t: 'Activo', tipo: 'checkbox' };
 const TEL = { k: 'telefono', t: 'Teléfono', tipo: 'tel' };
 const CORREO = { k: 'correo', t: 'Correo', tipo: 'email' };
+const NOTA_DATOS = 'Antes de registrar datos personales, informa a la persona para qué se usarán y obtén su consentimiento. <a href="privacidad.html" target="_blank">Aviso de privacidad</a>';
 const ESTADO = ['Estado', r => insignia(r.activo, 'Activo', 'Inactivo'), 1];
 const HOY = () => aISO(hoy);
 
@@ -66,11 +67,11 @@ const MODULOS = [
       { k: 'cantidad', t: 'Cantidad a dar de baja', tipo: 'number', req: 1 },
       { k: 'descripcion', t: 'Descripción', tipo: 'textarea' }] },
       
-  { id: 'donantes', nombre: 'Donantes', roles: AO, pk: 'id_donante', nuevo: 'Nuevo donante',
+  { id: 'donantes', nombre: 'Donantes', roles: AO, pk: 'id_donante', nuevo: 'Nuevo donante', nota: NOTA_DATOS,
     cols: [['Nombre', 'nombre'], ['Tipo', 'tipo'], ['Teléfono', 'telefono'], ['Correo', 'correo'], ESTADO],
     campos: [{ k: 'nombre', t: 'Nombre', req: 1 }, { k: 'tipo', t: 'Tipo', tipo: 'select', op: () => ['empresa', 'persona', 'tienda'] }, TEL, CORREO, ACTIVO] },
 
-  { id: 'organizaciones', nombre: 'Organizaciones', roles: AO, pk: 'id_organizacion', nuevo: 'Nueva organización',
+  { id: 'organizaciones', nombre: 'Organizaciones', roles: AO, pk: 'id_organizacion', nuevo: 'Nueva organización', nota: NOTA_DATOS,
     cols: [['Nombre', 'nombre'], ['Contacto', 'contacto'], ['Teléfono', 'telefono'], ['Correo', 'correo'], ESTADO],
     campos: [{ k: 'nombre', t: 'Nombre', req: 1 }, { k: 'contacto', t: 'Persona de contacto' }, TEL, CORREO, ACTIVO] },
 
@@ -241,7 +242,7 @@ function lineaHTML(c, f) {
 function abrirFormulario(fila) {
   editandoId = fila ? fila[modulo.pk] : null;
   $('modal-titulo').textContent = fila ? modulo.nuevo.replace(/^Nuev[oa]/, 'Editar') : modulo.nuevo;
-  $('modal-campos').innerHTML = modulo.campos.map(c =>
+  $('modal-campos').innerHTML = (modulo.nota ? `<p class="small text-body-secondary">${modulo.nota}</p>` : '') + modulo.campos.map(c =>
     campoHTML(c, fila ? fila[c.k] : c.def ? c.def() : c.tipo === 'checkbox' ? true : '', 'f-' + c.k)).join('');
   $('modal-error').hidden = true;
   bootstrap.Modal.getOrCreateInstance($('modal-form')).show();

@@ -1,10 +1,10 @@
 """CRUD de productos, donantes, organizaciones y usuarios."""
 from flask import Blueprint, g, jsonify
 from psycopg import sql
-from werkzeug.security import generate_password_hash
 
 import db
 from auth import ADMIN, OPERACION, TODOS, exigir, registrar_bitacora, requiere
+from claves import crear_hash
 from errores import ErrorApi
 from validacion import booleano, cantidad, cuerpo, opcion, texto
 
@@ -52,7 +52,7 @@ def leer_usuario(d, nuevo):
     if nuevo or clave:
         if not isinstance(clave, str) or len(clave) < 8:
             raise ErrorApi("La contraseña debe tener al menos 8 caracteres.")
-        valores["password_hash"] = generate_password_hash(clave)
+        valores["password_hash"] = crear_hash(clave)
     return valores
 
 

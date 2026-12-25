@@ -22,19 +22,33 @@ def conectar(base):
         user=os.environ["POSTGRES_USER"], password=os.environ["POSTGRES_PASSWORD"], autocommit=True)
 
 
+def borrar(base):
+    with conectar("postgres") as con:
+        con.execute(f'DROP DATABASE IF EXISTS "{base}" WITH (FORCE)')
+
+
+@pytest.fixture(scope="session")
+def plantilla():
+    """Base con el esquema y los datos de demostración; cada prueba parte de una copia."""
+    base = BASE_TEST + "_plantilla"
+    with conectar("postgres") as con:
+        con.execute(f'CREATE DATABASE "{base}"')
+    try:
+        with conectar(base) as con:
+            con.execute((RAIZ / "db" / "esquema.sql").read_text(encoding="utf-8"))
+        with crear_app({"DB_NAME": base}).app_context():
+            cargar("demo123")
+        yield base
+    finally:
+        borrar(base)
+
+
 @pytest.fixture
-def app():
+def app(plantilla):
     with conectar("postgres") as con:
-        con.execute(f'DROP DATABASE IF EXISTS "{BASE_TEST}" WITH (FORCE)')
-        con.execute(f'CREATE DATABASE "{BASE_TEST}"')
-    with conectar(BASE_TEST) as con:
-        con.execute((RAIZ / "db" / "esquema.sql").read_text(encoding="utf-8"))
-    app = crear_app({"TESTING": True, "DB_NAME": BASE_TEST})
-    with app.app_context():
-        cargar("demo123")
-    yield app
-    with conectar("postgres") as con:
-        con.execute(f'DROP DATABASE IF EXISTS "{BASE_TEST}" WITH (FORCE)')
+        con.execute(f'CREATE DATABASE "{BASE_TEST}" TEMPLATE "{plantilla}"')
+    yield crear_app({"TESTING": True, "DB_NAME": BASE_TEST})
+    borrar(BASE_TEST)
 
 
 @pytest.fixture

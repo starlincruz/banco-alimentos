@@ -2,9 +2,9 @@
 from functools import wraps
 
 from flask import Blueprint, g, jsonify, session
-from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+from claves import conviene_actualizar, crear_hash, verificar
 from errores import ErrorApi
 from validacion import cuerpo, texto
 
@@ -15,7 +15,7 @@ OPERACION = ("administrador", "operador")
 TODOS = ("administrador", "operador", "consulta")
 
 # Se compara contra este valor cuando el correo no existe, para no revelarlo por el tiempo de respuesta.
-HASH_FALSO = generate_password_hash("sin-usuario")
+HASH_FALSO = crear_hash("sin-usuario")
 
 
 def usuario_de_sesion():
@@ -65,11 +65,14 @@ def login():
            FROM usuario u JOIN rol r USING (id_rol) WHERE lower(u.correo) = %s""",
         (correo,),
     )
-    correcta = check_password_hash(
-        usuario["password_hash"] if usuario else HASH_FALSO, clave if isinstance(clave, str) else ""
-    )
+    clave = clave if isinstance(clave, str) else ""
+    correcta = verificar(usuario["password_hash"] if usuario else HASH_FALSO, clave)
     if not (usuario and correcta and usuario["activo"]):
         raise ErrorApi("El correo o la contraseña no son correctos.", 401)
+    if conviene_actualizar(usuario["password_hash"]):
+        db.ejecutar("UPDATE usuario SET password_hash = %s WHERE id_usuario = %s",
+                    (crear_hash(clave), usuario["id_usuario"]))
+        db.confirmar()
     session.clear()
     session["id_usuario"] = usuario["id_usuario"]
     return jsonify(nombre=usuario["nombre"], rol=usuario["rol"])
