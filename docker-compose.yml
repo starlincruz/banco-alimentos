@@ -8,5 +8,48 @@ services:
     volumes:
       - ./db/esquema.sql:/docker-entrypoint-initdb.d/esquema.sql
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: durante la primera carga del esquema PostgreSQL aún no atiende ahí.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment: &conexion
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80" # solo accesible desde este equipo
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+
+  # Pruebas automatizadas: docker compose run --rm --build pruebas
+  pruebas:
+    build: ./backend
+    profiles: ["pruebas"]
+    env_file: .env
+    environment: *conexion
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./db:/app/db:ro
+    command: ["pytest", "-q", "-p", "no:cacheprovider", "tests"]
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

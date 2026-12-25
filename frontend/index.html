@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="logo.svg" rel="icon" type="image/svg+xml">
   <link href="estilos.css" rel="stylesheet">
 </head>
 <body>
@@ -18,6 +19,7 @@
       <div class="col-12 col-sm-10 col-md-6 col-lg-4">
         <div class="card shadow-sm">
           <div class="card-body p-4">
+            <img src="logo.svg" alt="" width="72" height="72" class="d-block mb-3">
             <h1 class="h4 mb-1">Banco de Alimentos del Norte</h1>
             <p class="text-body-secondary">Inicia sesión para continuar.</p>
             <form id="form-login" novalidate>
@@ -44,7 +46,7 @@
     <a class="saltar" href="#contenido">Saltar al contenido</a>
     <nav class="navbar navbar-expand-xl barra" data-bs-theme="dark" aria-label="Menú principal">
       <div class="container-fluid">
-        <span class="navbar-brand">Banco de Alimentos</span>
+        <span class="navbar-brand d-flex align-items-center gap-2"><img src="logo.svg" alt="" width="36" height="36">Banco de Alimentos</span>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                 aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
           <span class="navbar-toggler-icon"></span>
@@ -62,6 +64,7 @@
       <h1 class="h3 mb-3">Inventario por lote</h1>
 
       <section class="row g-3 mb-4" id="resumen" aria-label="Resumen del inventario"></section>
+      <div id="aviso-bajas" class="alert alert-warning" role="status" hidden></div>
 
       <form id="form-filtros" class="row g-3 mb-2" role="search">
         <div class="col-12 col-md-6">
@@ -159,7 +162,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="api.js"></script>
   <script src="app.js"></script>
-  <script src="datos.js"></script>
 </body>
 </html>
